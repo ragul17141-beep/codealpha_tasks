@@ -1,0 +1,188 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Translator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 Language Translator</h1>
+        <p class="subtitle">Translate text between different languages instantly.</p>
+
+        <div class="translator">
+            <div class="language-select">
+                <div>
+                    <label>From Language</label>
+                    <select id="source">
+                        <option value="en">English</option>
+                        <option value="ta">Tamil</option>
+                        <option value="hi">Hindi</option>
+                        <option value="fr">French</option>
+                        <option value="es">Spanish</option>
+                        <option value="de">German</option>
+                        <option value="ja">Japanese</option>
+                        <option value="zh-CN">Chinese</option>
+                        <option value="ar">Arabic</option>
+                    </select>
+                </div>
+
+                <button id="swap" type="button">⇄</button>
+
+                <div>
+                    <label>To Language</label>
+                    <select id="target">
+                        <option value="ta">Tamil</option>
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                        <option value="fr">French</option>
+                        <option value="es">Spanish</option>
+                        <option value="de">German</option>
+                        <option value="ja">Japanese</option>
+                        <option value="zh-CN">Chinese</option>
+                        <option value="ar">Arabic</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="text-area">
+                <textarea id="inputText" placeholder="Enter text to translate..."></textarea>
+                <textarea id="outputText" placeholder="Translation will appear here..." readonly></textarea>
+            </div>
+
+            <button id="translateBtn" type="button">Translate Now</button>
+
+            <div class="extra-buttons">
+                <button id="copyBtn" type="button">📋 Copy Translation</button>
+                <button id="speakBtn" type="button">🔊 Listen</button>
+            </div>
+
+            <p id="message"></p>
+        </div>
+
+        <footer>
+            <p>Language Translation Tool | CodeAlpha Project</p>
+        </footer>
+    </div>
+
+    <script>
+        const translateBtn = document.getElementById("translateBtn");
+
+        translateBtn.addEventListener("click", async () => {
+            const text = document.getElementById("inputText").value.trim();
+            const source = document.getElementById("source").value;
+            const target = document.getElementById("target").value;
+            const message = document.getElementById("message");
+            const output = document.getElementById("outputText");
+
+            if (!text) {
+                message.textContent = "Please enter some text!";
+                return;
+            }
+
+            if (source === target) {
+                message.textContent = "Choose two different languages.";
+                return;
+            }
+
+            translateBtn.disabled = true;
+            message.textContent = "Translating...";
+            output.value = "";
+
+            try {
+                const response = await fetch("/translate", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ text, source, target })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Translation failed");
+                }
+
+               output.value = data.translation || data.translated ||
+                data.error || "No translation received";
+                message.textContent = "Translation completed!";
+
+            } catch (error) {
+                message.textContent = "Error: " + error.message;
+            } finally {
+                translateBtn.disabled = false;
+            }
+        });
+
+        document.getElementById("swap").addEventListener("click", () => {
+            const source = document.getElementById("source");
+            const target = document.getElementById("target");
+            const input = document.getElementById("inputText");
+            const output = document.getElementById("outputText");
+
+            const oldSource = source.value;
+            source.value = target.value;
+            target.value = oldSource;
+
+            const oldText = input.value;
+            input.value = output.value;
+            output.value = oldText;
+        });
+    
+        // Copy translated text
+        document.getElementById("copyBtn").addEventListener("click", async () => {
+            const output = document.getElementById("outputText");
+            const message = document.getElementById("message");
+
+            if (!output.value.trim()) {
+                message.textContent = "Nothing to copy!";
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(output.value);
+                message.textContent = "Translation copied successfully!";
+            } catch (error) {
+                message.textContent = "Unable to copy translation.";
+            }
+        });
+
+        // Text to Speech
+        document.getElementById("speakBtn").addEventListener("click", () => {
+            const output = document.getElementById("outputText");
+            const target = document.getElementById("target").value;
+            const message = document.getElementById("message");
+
+            if (!output.value.trim()) {
+                message.textContent = "Nothing to listen to!";
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+
+            const languageCodes = {
+                "en": "en-US",
+                "ta": "ta-IN",
+                "hi": "hi-IN",
+                "fr": "fr-FR",
+                "es": "es-ES",
+                "de": "de-DE",
+                "ja": "ja-JP",
+                "zh-CN": "zh-CN",
+                "ar": "ar-SA"
+            };
+
+            const speech = new SpeechSynthesisUtterance(output.value);
+            speech.lang = languageCodes[target] || target;
+            speech.rate = 0.9;
+
+            window.speechSynthesis.speak(speech);
+            message.textContent = "Playing translated speech...";
+        });
+
+    </script>
+</body>
+</html>
+
